@@ -22,7 +22,7 @@ The sweeper replaces the custom outbox relay for dispatch recovery. A missed enq
 
 - Compute a lightweight surge ratio in Redis (unassigned `READY` orders vs. online riders with spare capacity in the pickup area).
 - When demand exceeds supply above a configured threshold:
-  - Expand the initial `GEOSEARCH` radius immediately instead of waiting for retry cycles.
+  - Query the maximum 25 km radius once, and prioritize the initial 12 km distance band during a surge instead of the normal 3 km band.
   - Prioritize multi-order batching for riders with `capacity >= 2` to increase throughput.
   - Boost priority for the oldest waiting `READY` orders (age-weighted scoring) to prevent starvation.
 

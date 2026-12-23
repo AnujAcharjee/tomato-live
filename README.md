@@ -96,3 +96,18 @@ Authenticated API requests share a Redis sliding-window limit of 240 requests pe
 With the local API and worker running and evaluation hooks enabled, run `pnpm test:dispatch`. It exercises actual HTTP requests, duplicate queue jobs, a missed enqueue, competing accepts, expiry and capacity release using isolated temporary test actors.
 
 Run `pnpm simulate --orders 200 --riders 100 --duration 120` for the good-to-have simulator, or change `--orders` to `300` for the evaluator scenario. The simulator creates real actors and orders, moves riders and records assignment latency, delivery counts and failures. Simulation records remain available for inspection.
+
+Add `--verify-local` to audit delivered orders, remaining rider load, capacity violations and duplicate accepted offers directly in the local database. Run `pnpm simulate:locations --riders 500 --seconds 20` for a staggered 100-updates-per-second location workload.
+
+## Local full-stack deployment
+
+Stop any host API and worker processes before starting the containerized stack. Populate the local `.env` from the example with the JWT and evaluation secrets, then run:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.app.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.app.yml ps
+```
+
+Compose waits for PostgreSQL, applies migrations, starts the API and worker, and routes local traffic through Caddy at <http://127.0.0.1:3000>. PostgreSQL and Redis use their existing persistent volumes. The Caddy endpoint is loopback-only for local verification. Run the simulator and integration suite against the same base URL.
+
+See [local evaluation results](docs/plan/deployment.md) for the measured 300-order and 500-rider scenarios.

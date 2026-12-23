@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
+import { Pool } from 'pg';
 import {
   accept,
   createPaidOrder,
@@ -15,6 +16,7 @@ const { values } = parseArgs({
     orders: { type: 'string', default: '200' },
     riders: { type: 'string', default: '100' },
     duration: { type: 'string', default: '120' },
+    'verify-local': { type: 'boolean', default: false },
   },
 });
 const counts = {
@@ -133,6 +135,43 @@ const summary = {
   durationSeconds: Math.round((Date.now() - started) / 1000),
   assignmentP95Ms: p95,
 };
+if (values['verify-local']) {
+  const target = new URL(process.env.DATABASE_URL);
+  if (!['127.0.0.1', 'localhost'].includes(target.hostname) || target.pathname !== '/tomato_live') {
+    throw new Error('Use a local Tomato Live database for the audit');
+  }
+  const pool = new Pool({ connectionString: target.href });
+  try {
+    const ids = actors.customers.map((customer) => customer.id);
+    const riders = actors.riders.map((rider) => rider.id);
+    const [orderAudit, capacityAudit, offerAudit] = await Promise.all([
+      pool.query(
+        "SELECT count(*)::int AS orders, count(*) FILTER (WHERE status='DELIVERED')::int AS delivered FROM orders WHERE customer_id=ANY($1::uuid[])",
+        [ids],
+      ),
+      pool.query(
+        'SELECT count(*) FILTER (WHERE active_load<0 OR active_load>capacity)::int AS violations, sum(active_load)::int AS remaining_load FROM users WHERE id=ANY($1::uuid[])',
+        [riders],
+      ),
+      pool.query(
+        "SELECT count(*)::int AS duplicate_assignments FROM (SELECT offers.order_id FROM order_offers offers JOIN orders o ON o.id=offers.order_id WHERE o.customer_id=ANY($1::uuid[]) AND offers.status='ACCEPTED' GROUP BY offers.order_id HAVING count(*)>1) duplicates",
+        [ids],
+      ),
+    ]);
+    summary.database = { ...orderAudit.rows[0], ...capacityAudit.rows[0], ...offerAudit.rows[0] };
+    if (
+      summary.database.orders !== counts.orders ||
+      summary.database.delivered !== counts.orders ||
+      summary.database.violations ||
+      summary.database.duplicate_assignments ||
+      summary.database.remaining_load
+    ) {
+      process.exitCode = 1;
+    }
+  } finally {
+    await pool.end();
+  }
+}
 process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
 if (failures || delivered.size !== counts.orders) {
   process.exitCode = 1;

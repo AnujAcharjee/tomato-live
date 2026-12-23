@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+node_modules
+.pnpm-store
+coverage
+dist
+.agents
+.codex
+.aws
+*.log

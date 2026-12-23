@@ -44,12 +44,8 @@ worker.on('failed', (job) => process.stderr.write(`Dispatch job ${job?.id ?? 'un
 redis.on('error', () => process.stderr.write('Dispatch Redis connection error\n'));
 pool.on('error', () => process.stderr.write('Dispatch PostgreSQL connection error\n'));
 
-let sweeping = false;
+let activeSweep: Promise<void> | null = null;
 async function sweep() {
-  if (sweeping) {
-    return;
-  }
-  sweeping = true;
   try {
     const overdue = await overdueOffers();
     await Promise.all(
@@ -60,17 +56,21 @@ async function sweep() {
     await reconcileTracking(redis);
   } catch {
     process.stderr.write('Dispatch recovery sweep failed\n');
-  } finally {
-    sweeping = false;
+  }
+}
+
+function scheduleSweep() {
+  if (!activeSweep) {
+    activeSweep = sweep().finally(() => {
+      activeSweep = null;
+    });
   }
 }
 
 await worker.waitUntilReady();
 process.stdout.write('Dispatch worker ready\n');
-const timer = setInterval(() => {
-  void sweep();
-}, 10_000);
-void sweep();
+const timer = setInterval(scheduleSweep, 10_000);
+scheduleSweep();
 if (process.argv.includes('--smoke')) {
   await queue.add('smoke', { orderId: 'smoke' }, { removeOnComplete: true, removeOnFail: true });
 }
@@ -78,6 +78,7 @@ if (process.argv.includes('--smoke')) {
 async function shutdown() {
   clearInterval(timer);
   await worker.close();
+  await activeSweep;
   await queue.close();
   workerConnection.disconnect();
   redis.disconnect();

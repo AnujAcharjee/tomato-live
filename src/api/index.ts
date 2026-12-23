@@ -88,15 +88,28 @@ app.get('/docs', swaggerUI({ url: '/openapi.json' }));
 pool.on('error', () => process.stderr.write('PostgreSQL connection error\n'));
 redis.on('error', () => process.stderr.write('Redis connection error\n'));
 
+const hostname = process.env.HOST ?? '127.0.0.1';
 const server = serve(
-  { fetch: app.fetch, port: Number(process.env.PORT ?? 3000), hostname: '127.0.0.1' },
+  {
+    fetch: app.fetch,
+    port: Number(process.env.PORT ?? 3000),
+    hostname,
+  },
   (info) => {
-    process.stdout.write(`API listening on http://127.0.0.1:${info.port}\n`);
+    process.stdout.write(`API listening on http://${hostname}:${info.port}\n`);
   },
 );
 
 async function shutdown() {
-  server.close();
+  const deadline = setTimeout(() => {
+    if ('closeAllConnections' in server) {
+      server.closeAllConnections();
+    }
+  }, 5000);
+  await new Promise<void>((resolve) => {
+    server.close(() => resolve());
+  });
+  clearTimeout(deadline);
   await dispatchQueue.close();
   redis.disconnect();
   await pool.end();
