@@ -23,7 +23,9 @@ Single backend codebase at the repository root shared by the API and worker proc
 ```text
 src/
 ├── api/            # Hono app, OpenAPI (/docs), JWT/RBAC, rate limiter
-│   └── index.ts    # API and SSE entrypoint
+│   ├── index.ts    # API and SSE entrypoint
+│   ├── auth.ts     # JWT signing, authentication and authorization
+│   └── errors.ts   # Unified HTTP errors
 ├── modules/
 │   ├── orders/     # State machine, cancellation, idempotency
 │   ├── payments/   # Raw-body HMAC verification and replay protection

@@ -3,6 +3,10 @@ import { swaggerUI } from '@hono/swagger-ui';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { pool } from '../db/index.ts';
 import { createRedisConnection } from '../db/redis.ts';
+import { registerAuthRoutes } from './auth.ts';
+import type { AuthEnv } from './auth.ts';
+import { ApiError, errorResponse, handleError } from './errors.ts';
+import { registerEvalRoutes } from '../modules/eval/actors.ts';
 
 const redis = createRedisConnection({
   connectTimeout: 3000,
@@ -10,7 +14,17 @@ const redis = createRedisConnection({
   maxRetriesPerRequest: 1,
 });
 
-const app = new OpenAPIHono();
+const app = new OpenAPIHono<AuthEnv>({
+  defaultHook: (result) => {
+    if (!result.success) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Request validation failed');
+    }
+  },
+});
+app.onError(handleError);
+app.notFound((c) => errorResponse(c, new ApiError(404, 'NOT_FOUND', 'Resource not found')));
+registerAuthRoutes(app);
+registerEvalRoutes(app, redis);
 const healthSchema = z.object({
   status: z.enum(['ok', 'unavailable']),
   postgres: z.enum(['up', 'down']),
