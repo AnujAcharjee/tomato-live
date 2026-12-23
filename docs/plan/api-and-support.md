@@ -2,7 +2,7 @@
 
 [Wiki home](README.md)
 
-Preserve all endpoint paths, fields, headers, actor responses and test-hook contracts in [PROBLEM_STATEMENT.md](../../PROBLEM_STATEMENT.md).
+Preserve all endpoint paths, fields, headers, actor responses and test-hook contracts in [PROBLEM_STATEMENT.md](../PROBLEM_STATEMENT.md).
 
 - Generate OpenAPI from route schemas and serve documentation at `/docs`.
 - Enforce JWT roles, resource ownership, input validation and one consistent error format.
@@ -14,8 +14,7 @@ Preserve all endpoint paths, fields, headers, actor responses and test-hook cont
 - Gate actor provisioning with ENABLE_EVAL_HOOKS. Seed rider GEO locations and heartbeats from the requested near coordinates so created riders can participate immediately. Make partial provisioning failures recoverable.
 - List only the authenticated rider's valid pending offers using the exact response shape.
 - Ground Gemini responses and delay classification in authorized read-only order and tracking tools. Report missing data accurately.
-
-Per-user Redis rate limiting is optional work after M1–M7. Account for the evaluator workload and rider ping frequency when setting limits. Bonus points depend on evaluation and are not guaranteed by implementing one bonus feature.
+- Enforce per-user Redis rate limiting across endpoints, calibrated for the evaluator workload and rider ping frequency.
 
 ---
 

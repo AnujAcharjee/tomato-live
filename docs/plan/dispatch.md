@@ -12,6 +12,20 @@
 
 The sweeper replaces the custom outbox relay for dispatch recovery. A missed enqueue may wait until a later successful sweep. Immediate enqueue remains the normal path, and crash recovery latency must be measured.
 
+## Order batching
+
+- Eligible riders with `active_load > 0` and `active_load < capacity` remain valid candidates alongside idle riders.
+- Score batch candidates by **detour cost**: prefer riders whose active order shares a nearby pickup (e.g., same restaurant or within 500m) and an aligned dropoff vector (bounded extra distance).
+- Keep the exact same `order → offer → rider` lock order and `active_load` reservation rules—each batched order still gets its own `order_offers` row and capacity increment.
+
+## Surge-aware assignment
+
+- Compute a lightweight surge ratio in Redis (unassigned `READY` orders vs. online riders with spare capacity in the pickup area).
+- When demand exceeds supply above a configured threshold:
+  - Expand the initial `GEOSEARCH` radius immediately instead of waiting for retry cycles.
+  - Prioritize multi-order batching for riders with `capacity >= 2` to increase throughput.
+  - Boost priority for the oldest waiting `READY` orders (age-weighted scoring) to prevent starvation.
+
 ---
 
 [Wiki home](README.md) · [Previous — Authoritative data and invariants](data-model.md) · [Next — Location ingestion and live tracking](tracking.md)

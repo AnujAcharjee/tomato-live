@@ -11,9 +11,11 @@
 | 5     | Simulator and integration tests for assignment races, capacity contention and crash recovery        |
 | 6     | SSE, reconnect snapshots, status broadcasting, derived-data reconciliation and ETA                  |
 | 7     | Gemini support tools and delay classification, completing mandatory requirements                    |
-| 8     | Deployment, full evaluation verification, measured results and reproducible README                  |
+| 8     | Order batching (route-aligned multi-order assignment), batched ETA and surge-aware dispatch scoring |
+| 9     | Per-user Redis rate limiting                                                                        |
+| 10    | Deployment, full evaluation verification, measured results and reproducible README                  |
 
-Add optional rate limiting after mandatory behavior works.
+Complete M1–M7 before implementing the three bonus features in phases 8–9. Verify batching, surge-aware assignment and rate limiting during phase 10 alongside the mandatory evaluation scenarios.
 
 ---
 
