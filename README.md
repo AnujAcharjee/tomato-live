@@ -83,6 +83,10 @@ Keep `pnpm worker` running for dispatch and expiry recovery.
 
 Subscribe with the order owner's bearer token to `GET /api/orders/:id/track` and `Accept: text/event-stream`. The stream sends an initial `snapshot` followed by `tracking` events with `status`, `rider_id`, `location`, and `eta_seconds`. A missing or offline rider has a null location and ETA. ETA estimates distance at 25 km/h, including pickup when required. Reconnect to receive current state, and expect keep-alive comments every 15 seconds.
 
+## AI order support
+
+Configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in the environment. Send `POST /api/support/ask` with `{"order_id":"<order UUID>","question":"Why is my order late?"}` using an authorized bearer token. Gemini selects the read-only status or delay tool. The backend verifies the tool arguments, reads current PostgreSQL and Redis state, and constructs the factual answer. The response includes the delay classification, ETA and tool source. If Gemini is unavailable, the same tools run locally with `tool.source` set to `local`.
+
 ## Dispatch integration and simulator
 
 With the local API and worker running and evaluation hooks enabled, run `pnpm test:dispatch`. It exercises actual HTTP requests, duplicate queue jobs, a missed enqueue, competing accepts, expiry and capacity release using isolated temporary test actors.
