@@ -1,45 +1,86 @@
-import { Queue, Worker } from 'bullmq';
+import { Worker } from 'bullmq';
+import { pool } from './db/index.ts';
 import { createRedisConnection } from './db/redis.ts';
+import {
+  createDispatchQueue,
+  dispatchQueueName,
+  enqueueDispatch,
+  enqueueExpiry,
+} from './modules/dispatch/queue.ts';
+import type { DispatchJob } from './modules/dispatch/queue.ts';
+import {
+  dispatchOrder,
+  expireOffer,
+  overdueOffers,
+  waitingOrders,
+} from './modules/dispatch/service.ts';
 
-const queueName = 'tomato-smoke';
-const connection = createRedisConnection({ maxRetriesPerRequest: null });
-const worker = new Worker<Record<string, never>, string>(
-  queueName,
-  (job) => {
-    process.stdout.write(`Processed test job ${job.id ?? 'unknown'} (${job.name})\n`);
-    return Promise.resolve('ok');
+const workerConnection = createRedisConnection({ maxRetriesPerRequest: null });
+const redis = createRedisConnection({ maxRetriesPerRequest: 1, commandTimeout: 3000 });
+const queue = createDispatchQueue(redis);
+const worker = new Worker<DispatchJob>(
+  dispatchQueueName,
+  async (job) => {
+    if (job.name === 'smoke') {
+      process.stdout.write('Processed dispatch smoke job\n');
+      return 'ok';
+    }
+    if (job.name === 'expire' && job.data.offerId) {
+      if (await expireOffer(job.data.orderId, job.data.offerId)) {
+        await enqueueDispatch(queue, job.data.orderId);
+      }
+      return;
+    }
+    const offer = await dispatchOrder(redis, job.data.orderId);
+    if (offer) {
+      await enqueueExpiry(queue, offer.orderId, offer.id, offer.expiresAt);
+    }
   },
-  { connection },
+  { connection: workerConnection, concurrency: 12 },
 );
+worker.on('error', () => process.stderr.write('Dispatch worker connection error\n'));
+worker.on('failed', (job) => process.stderr.write(`Dispatch job ${job?.id ?? 'unknown'} failed\n`));
+redis.on('error', () => process.stderr.write('Dispatch Redis connection error\n'));
+pool.on('error', () => process.stderr.write('Dispatch PostgreSQL connection error\n'));
 
-worker.on('error', () => process.stderr.write('Worker connection error\n'));
-worker.on('failed', (job) => {
-  process.stderr.write(`Test job ${job?.id ?? 'unknown'} failed\n`);
-});
-worker.on('completed', (job) => {
-  process.stdout.write(`Completed test job ${job.id ?? 'unknown'}\n`);
-});
-
-await worker.waitUntilReady();
-process.stdout.write('BullMQ worker ready\n');
-
-if (process.argv.includes('--smoke')) {
-  const producerConnection = createRedisConnection({ maxRetriesPerRequest: 1 });
-  const queue = new Queue(queueName, { connection: producerConnection });
+let sweeping = false;
+async function sweep() {
+  if (sweeping) {
+    return;
+  }
+  sweeping = true;
   try {
-    const job = await queue.add('test', {}, { removeOnComplete: true, removeOnFail: true });
-    process.stdout.write(`Enqueued test job ${job.id ?? 'unknown'}\n`);
+    const overdue = await overdueOffers();
+    await Promise.all(
+      overdue.map((offer) => enqueueExpiry(queue, offer.orderId, offer.id, offer.expiresAt)),
+    );
+    const waiting = await waitingOrders();
+    await Promise.all(waiting.map((order) => enqueueDispatch(queue, order.id)));
+  } catch {
+    process.stderr.write('Dispatch recovery sweep failed\n');
   } finally {
-    await queue.close();
-    producerConnection.disconnect();
+    sweeping = false;
   }
 }
 
-async function shutdown() {
-  await worker.close();
-  connection.disconnect();
+await worker.waitUntilReady();
+process.stdout.write('Dispatch worker ready\n');
+const timer = setInterval(() => {
+  void sweep();
+}, 10_000);
+void sweep();
+if (process.argv.includes('--smoke')) {
+  await queue.add('smoke', { orderId: 'smoke' }, { removeOnComplete: true, removeOnFail: true });
 }
 
+async function shutdown() {
+  clearInterval(timer);
+  await worker.close();
+  await queue.close();
+  workerConnection.disconnect();
+  redis.disconnect();
+  await pool.end();
+}
 process.once('SIGINT', () => {
   void shutdown();
 });

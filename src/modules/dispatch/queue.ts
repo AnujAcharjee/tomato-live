@@ -2,12 +2,34 @@ import { Queue } from 'bullmq';
 import type { Redis } from 'ioredis';
 
 export const dispatchQueueName = 'tomato-dispatch';
-export type DispatchJob = { orderId: string };
+export type DispatchJob = { orderId: string; offerId?: string };
 
 export function createDispatchQueue(connection: Redis) {
   const queue = new Queue<DispatchJob>(dispatchQueueName, { connection });
   queue.on('error', () => process.stderr.write('Dispatch queue connection error\n'));
   return queue;
+}
+
+export async function enqueueExpiry(
+  queue: Queue<DispatchJob>,
+  orderId: string,
+  offerId: string,
+  expiresAt: Date,
+) {
+  try {
+    await queue.add(
+      'expire',
+      { orderId, offerId },
+      {
+        jobId: `expiry-${offerId}`,
+        delay: Math.max(0, expiresAt.getTime() - Date.now()),
+        removeOnComplete: true,
+        removeOnFail: true,
+      },
+    );
+  } catch {
+    process.stderr.write('Offer expiry enqueue failed\n');
+  }
 }
 
 export async function enqueueDispatch(queue: Queue<DispatchJob>, orderId: string) {

@@ -69,4 +69,12 @@ Use a real restaurant ID returned by actor provisioning. Item prices and the cal
 
 Set `PAYMENT_WEBHOOK_SECRET` in the environment. Use the designated test secret from the problem statement in an evaluation environment. `POST /api/payments/webhook` accepts the provider event and `X-Signature` header defined in the brief. The signature is HMAC-SHA256 over the timestamp, a period and the exact raw request body. The timestamp must be within five minutes of server time. Successful payment moves a placed order to `ACCEPTED`; an identical event retry returns `already_processed` without repeating the transition.
 
-When an order becomes `READY`, the API commits the status and enqueues a job in `tomato-dispatch`. The dispatch consumer and recovery sweep are implemented in the next phase.
+When an order becomes `READY`, the API commits the status and enqueues a job in `tomato-dispatch`. The worker searches online riders by distance within 25 km, reserves capacity and creates one 30-second offer. It retries expired offers and scans for missed jobs every 10 seconds.
+
+## Rider location and dispatch
+
+- `POST /api/riders/:id/location` accepts `{"lat":22.5726,"lng":88.3639}` using the rider's token. Send every five seconds.
+- `GET /api/riders/:id/offers` returns `{"offers":[{"offer_id":"...","order_id":"..."}]}` for that rider.
+- `POST /api/riders/:id/offers/:offerId/accept` confirms a valid offer. Repeat acceptance is idempotent. Late acceptance returns HTTP 409 and releases the reservation if still pending.
+
+Keep `pnpm worker` running for dispatch and expiry recovery.

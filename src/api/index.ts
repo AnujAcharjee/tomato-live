@@ -10,6 +10,8 @@ import { registerEvalRoutes } from '../modules/eval/actors.ts';
 import { createDispatchQueue } from '../modules/dispatch/queue.ts';
 import { registerOrderRoutes } from '../modules/orders/routes.ts';
 import { registerPaymentRoutes } from '../modules/payments/webhook.ts';
+import { registerDispatchRoutes } from '../modules/dispatch/routes.ts';
+import { registerLocationRoutes } from '../modules/tracking/routes.ts';
 
 const redis = createRedisConnection({
   connectTimeout: 3000,
@@ -31,6 +33,8 @@ registerAuthRoutes(app);
 registerEvalRoutes(app, redis);
 registerOrderRoutes(app, dispatchQueue);
 registerPaymentRoutes(app);
+registerDispatchRoutes(app, dispatchQueue);
+registerLocationRoutes(app, redis);
 const healthSchema = z.object({
   status: z.enum(['ok', 'unavailable']),
   postgres: z.enum(['up', 'down']),

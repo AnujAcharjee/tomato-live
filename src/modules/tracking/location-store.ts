@@ -6,10 +6,10 @@ export const coordinatesSchema = z.object({
   lng: z.number().min(-180).max(180),
 });
 
-const geoKey = 'riders:geo';
+export const geoKey = 'riders:geo';
 const heartbeatTtlSeconds = 60;
 
-function heartbeatKey(riderId: string) {
+export function heartbeatKey(riderId: string) {
   return `rider:heartbeat:${riderId}`;
 }
 
