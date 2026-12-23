@@ -1,16 +1,10 @@
 import { serve } from '@hono/node-server';
 import { swaggerUI } from '@hono/swagger-ui';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import { Redis } from 'ioredis';
-import { Pool } from 'pg';
+import { pool } from '../db/index.ts';
+import { createRedisConnection } from '../db/redis.ts';
 
-const pool = new Pool({
-  connectionString:
-    process.env.DATABASE_URL ?? 'postgresql://tomato:tomato_local@127.0.0.1:5432/tomato_live',
-  connectionTimeoutMillis: 3000,
-  query_timeout: 3000,
-});
-const redis = new Redis(process.env.REDIS_URL ?? 'redis://127.0.0.1:6379', {
+const redis = createRedisConnection({
   connectTimeout: 3000,
   commandTimeout: 3000,
   maxRetriesPerRequest: 1,

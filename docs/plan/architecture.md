@@ -31,7 +31,7 @@ src/
 │   ├── dispatch/   # BullMQ producers, worker, expiry, sweeper
 │   ├── support/    # Gemini tools and delay classification
 │   └── eval/       # Env-gated POST /api/eval/actors seeder
-├── db/             # Drizzle schema, migrations, pool
+├── db/             # Drizzle schema, migrations, PostgreSQL pool, Redis connection factory
 └── worker.ts       # Standalone worker and sweeper entrypoint
 ```
 

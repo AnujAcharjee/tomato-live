@@ -1,9 +1,8 @@
 import { Queue, Worker } from 'bullmq';
-import { Redis } from 'ioredis';
+import { createRedisConnection } from './db/redis.ts';
 
-const redisUrl = process.env.REDIS_URL ?? 'redis://127.0.0.1:6379';
 const queueName = 'tomato-smoke';
-const connection = new Redis(redisUrl, { maxRetriesPerRequest: null });
+const connection = createRedisConnection({ maxRetriesPerRequest: null });
 const worker = new Worker<Record<string, never>, string>(
   queueName,
   (job) => {
@@ -25,7 +24,7 @@ await worker.waitUntilReady();
 process.stdout.write('BullMQ worker ready\n');
 
 if (process.argv.includes('--smoke')) {
-  const producerConnection = new Redis(redisUrl, { maxRetriesPerRequest: 1 });
+  const producerConnection = createRedisConnection({ maxRetriesPerRequest: 1 });
   const queue = new Queue(queueName, { connection: producerConnection });
   try {
     const job = await queue.add('test', {}, { removeOnComplete: true, removeOnFail: true });
