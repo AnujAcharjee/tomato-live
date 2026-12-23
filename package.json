@@ -8,6 +8,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env src/db/migrate.ts",
     "db:check": "drizzle-kit check",
+    "test:dispatch": "node --env-file-if-exists=.env scripts/integration-dispatch.mjs",
+    "simulate": "node --env-file-if-exists=.env scripts/simulator.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint . && pnpm run lint:md",
     "lint:md": "markdownlint-cli2",

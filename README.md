@@ -78,3 +78,9 @@ When an order becomes `READY`, the API commits the status and enqueues a job in 
 - `POST /api/riders/:id/offers/:offerId/accept` confirms a valid offer. Repeat acceptance is idempotent. Late acceptance returns HTTP 409 and releases the reservation if still pending.
 
 Keep `pnpm worker` running for dispatch and expiry recovery.
+
+## Dispatch integration and simulator
+
+With the local API and worker running and evaluation hooks enabled, run `pnpm test:dispatch`. It exercises actual HTTP requests, duplicate queue jobs, a missed enqueue, competing accepts, expiry and capacity release using isolated temporary test actors.
+
+Run `pnpm simulate --orders 200 --riders 100 --duration 120` for the good-to-have simulator, or change `--orders` to `300` for the evaluator scenario. The simulator creates real actors and orders, moves riders and records assignment latency, delivery counts and failures. Simulation records remain available for inspection.
