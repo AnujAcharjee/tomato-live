@@ -19,7 +19,7 @@ export class ApiError extends Error {
 }
 
 export function errorResponse(c: Context, error: ApiError) {
-  if (error.status === 401) {
+  if (error.status === 401 && error.code === 'UNAUTHORIZED') {
     c.header('WWW-Authenticate', 'Bearer');
   }
   return c.json({ error: { code: error.code, message: error.message } }, error.status);

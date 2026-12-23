@@ -48,3 +48,25 @@ Set `JWT_SECRET` to a randomly generated secret of at least 32 bytes. Enable `EN
 Use the returned token in the `Authorization: Bearer <token>` header. Tokens expire after 24 hours. `GET /api/auth/me` returns the token's actor ID and role. Evaluation accounts use bearer tokens and have no password login.
 
 Riders are initially online at the requested coordinates. Their Redis heartbeats expire after 60 seconds unless refreshed. The evaluation hook is disabled by default and does not require authentication when enabled.
+
+## Orders and payments
+
+Use the customer JWT and a unique `Idempotency-Key` header to create an order with `POST /api/orders`.
+
+```json
+{
+  "restaurant_id": "22222222-2222-4222-8222-222222222222",
+  "items": [{ "name": "Rice bowl", "qty": 2, "price": 15000 }],
+  "dropoff": { "lat": 22.58, "lng": 88.37 }
+}
+```
+
+Use a real restaurant ID returned by actor provisioning. Item prices and the calculated `total` use the smallest currency unit. The server derives pickup coordinates from the restaurant. Reusing the same key and order returns the original response with HTTP 201. Reusing the key for a different order returns HTTP 409.
+
+`GET /api/orders/:id` returns the order, including `id`, `status` and `total`, to its customer, restaurant, assigned rider or an admin.
+
+`POST /api/orders/:id/status` accepts a JSON body such as `{"status":"READY"}`. The allowed flow is `PLACED` → `ACCEPTED` → `READY` → `PICKED_UP` → `DELIVERED`, with optional `PREPARING` before `READY`. Customers may cancel before preparation, while restaurants and admins may cancel before pickup. The assigned rider performs pickup and delivery. Cancellation and delivery release reserved rider capacity atomically.
+
+Set `PAYMENT_WEBHOOK_SECRET` in the environment. Use the designated test secret from the problem statement in an evaluation environment. `POST /api/payments/webhook` accepts the provider event and `X-Signature` header defined in the brief. The signature is HMAC-SHA256 over the timestamp, a period and the exact raw request body. The timestamp must be within five minutes of server time. Successful payment moves a placed order to `ACCEPTED`; an identical event retry returns `already_processed` without repeating the transition.
+
+When an order becomes `READY`, the API commits the status and enqueues a job in `tomato-dispatch`. The dispatch consumer and recovery sweep are implemented in the next phase.

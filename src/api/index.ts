@@ -7,12 +7,16 @@ import { registerAuthRoutes } from './auth.ts';
 import type { AuthEnv } from './auth.ts';
 import { ApiError, errorResponse, handleError } from './errors.ts';
 import { registerEvalRoutes } from '../modules/eval/actors.ts';
+import { createDispatchQueue } from '../modules/dispatch/queue.ts';
+import { registerOrderRoutes } from '../modules/orders/routes.ts';
+import { registerPaymentRoutes } from '../modules/payments/webhook.ts';
 
 const redis = createRedisConnection({
   connectTimeout: 3000,
   commandTimeout: 3000,
   maxRetriesPerRequest: 1,
 });
+const dispatchQueue = createDispatchQueue(redis);
 
 const app = new OpenAPIHono<AuthEnv>({
   defaultHook: (result) => {
@@ -25,6 +29,8 @@ app.onError(handleError);
 app.notFound((c) => errorResponse(c, new ApiError(404, 'NOT_FOUND', 'Resource not found')));
 registerAuthRoutes(app);
 registerEvalRoutes(app, redis);
+registerOrderRoutes(app, dispatchQueue);
+registerPaymentRoutes(app);
 const healthSchema = z.object({
   status: z.enum(['ok', 'unavailable']),
   postgres: z.enum(['up', 'down']),
@@ -79,6 +85,7 @@ const server = serve(
 
 async function shutdown() {
   server.close();
+  await dispatchQueue.close();
   redis.disconnect();
   await pool.end();
 }
