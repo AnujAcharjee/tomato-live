@@ -24,6 +24,7 @@ const route = createRoute({
     401: errorDocumentation('Unauthorized'),
     403: errorDocumentation('Forbidden'),
     404: errorDocumentation('Order not found'),
+    429: errorDocumentation('Rate limit exceeded'),
   },
 });
 export function registerSupportRoutes(app: OpenAPIHono<AuthEnv>, redis: Redis) {

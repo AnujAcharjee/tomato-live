@@ -31,6 +31,10 @@ const app = new OpenAPIHono<AuthEnv>({
 });
 app.onError(handleError);
 app.notFound((c) => errorResponse(c, new ApiError(404, 'NOT_FOUND', 'Resource not found')));
+app.use('*', async (c, next) => {
+  c.set('redis', redis);
+  await next();
+});
 registerAuthRoutes(app);
 registerEvalRoutes(app, redis);
 registerOrderRoutes(app, dispatchQueue, redis);

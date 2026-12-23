@@ -15,6 +15,7 @@ const errors = {
   403: errorDocumentation('Forbidden'),
   404: errorDocumentation('Offer not found'),
   409: errorDocumentation('Offer expired or unavailable'),
+  429: errorDocumentation('Rate limit exceeded'),
 };
 const listRoute = createRoute({
   method: 'get',

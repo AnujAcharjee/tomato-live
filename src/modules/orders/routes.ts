@@ -23,6 +23,7 @@ const commonErrors = {
   403: errorDocumentation('Forbidden'),
   404: errorDocumentation('Order or restaurant not found'),
   409: errorDocumentation('Conflicting request or illegal transition'),
+  429: errorDocumentation('Rate limit exceeded'),
   503: errorDocumentation('Authentication unavailable'),
 };
 

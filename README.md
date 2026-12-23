@@ -89,6 +89,8 @@ Subscribe with the order owner's bearer token to `GET /api/orders/:id/track` and
 
 Configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in the environment. Send `POST /api/support/ask` with `{"order_id":"<order UUID>","question":"Why is my order late?"}` using an authorized bearer token. Gemini selects the read-only status or delay tool. The backend verifies the tool arguments, reads current PostgreSQL and Redis state, and constructs the factual answer. The response includes the delay classification, ETA and tool source. If Gemini is unavailable, the same tools run locally with `tool.source` set to `local`.
 
+Authenticated API requests share a Redis sliding-window limit of 240 requests per user per minute by default. Set `RATE_LIMIT_PER_MINUTE` to adjust it. Responses expose `X-RateLimit-Limit` and `X-RateLimit-Remaining`; HTTP 429 includes `Retry-After`. Provider webhooks and environment-gated evaluation provisioning use their own authentication contracts. If Redis is unavailable, the limiter allows requests so durable order operations can continue.
+
 ## Dispatch integration and simulator
 
 With the local API and worker running and evaluation hooks enabled, run `pnpm test:dispatch`. It exercises actual HTTP requests, duplicate queue jobs, a missed enqueue, competing accepts, expiry and capacity release using isolated temporary test actors.

@@ -2,8 +2,10 @@ import { createRoute, z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { defineMiddleware } from 'hono/handler';
 import { sign, verify } from 'hono/jwt';
+import type { Redis } from 'ioredis';
 import { userRole } from '../db/schema.ts';
 import { ApiError, errorDocumentation } from './errors.ts';
+import { checkRateLimit } from './rate-limit.ts';
 
 const issuer = 'tomato-live';
 const tokenLifetimeSeconds = 24 * 60 * 60;
@@ -18,7 +20,7 @@ const tokenSchema = z.object({
 
 export type Actor = z.infer<typeof actorSchema>;
 export type Role = Actor['role'];
-export type AuthEnv = { Variables: { actor: Actor } };
+export type AuthEnv = { Variables: { actor: Actor; redis: Redis } };
 
 function getJwtSecret() {
   const secret = process.env.JWT_SECRET;
@@ -49,6 +51,13 @@ export const authenticate = defineMiddleware<AuthEnv>(async (c, next) => {
     c.set('actor', { id: payload.sub, role: payload.role });
   } catch {
     throw new ApiError(401, 'UNAUTHORIZED', 'Invalid or expired bearer token');
+  }
+  const limit = await checkRateLimit(c.get('redis'), c.get('actor').id);
+  c.header('X-RateLimit-Limit', String(limit.limit));
+  c.header('X-RateLimit-Remaining', String(limit.remaining));
+  if (!limit.allowed) {
+    c.header('Retry-After', String(limit.retryAfter));
+    throw new ApiError(429, 'RATE_LIMITED', 'Too many requests; retry after the stated interval');
   }
   await next();
 });
@@ -84,6 +93,7 @@ const identityRoute = createRoute({
       content: { 'application/json': { schema: actorSchema } },
     },
     401: errorDocumentation('Missing or invalid bearer token'),
+    429: errorDocumentation('Rate limit exceeded'),
     503: errorDocumentation('Authentication unavailable'),
   },
 });

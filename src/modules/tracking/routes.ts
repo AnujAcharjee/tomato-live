@@ -24,6 +24,7 @@ const locationRoute = createRoute({
     400: errorDocumentation('Invalid coordinates'),
     401: errorDocumentation('Unauthorized'),
     403: errorDocumentation('Forbidden'),
+    429: errorDocumentation('Rate limit exceeded'),
   },
 });
 export function registerLocationRoutes(app: OpenAPIHono<AuthEnv>, redis: Redis) {
