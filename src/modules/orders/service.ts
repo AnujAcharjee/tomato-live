@@ -10,7 +10,7 @@ import type { CreateOrder, OrderResponse, OrderTransition } from './schemas.ts';
 type Order = typeof orders.$inferSelect;
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-function serializeOrder(order: Order): OrderResponse {
+export function serializeOrder(order: Order): OrderResponse {
   return {
     id: order.id,
     customer_id: order.customerId,

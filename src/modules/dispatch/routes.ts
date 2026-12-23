@@ -1,12 +1,14 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { Queue } from 'bullmq';
+import type { Redis } from 'ioredis';
 import { authenticate, requireOwner, requireRole } from '../../api/auth.ts';
 import type { AuthEnv } from '../../api/auth.ts';
 import { ApiError, errorDocumentation } from '../../api/errors.ts';
 import { enqueueDispatch } from './queue.ts';
 import type { DispatchJob } from './queue.ts';
 import { acceptOffer, listOffers } from './service.ts';
+import { syncOrderTracking } from '../tracking/service.ts';
 const errors = {
   400: errorDocumentation('Invalid ID'),
   401: errorDocumentation('Unauthorized'),
@@ -59,7 +61,11 @@ const acceptRoute = createRoute({
     ...errors,
   },
 });
-export function registerDispatchRoutes(app: OpenAPIHono<AuthEnv>, queue: Queue<DispatchJob>) {
+export function registerDispatchRoutes(
+  app: OpenAPIHono<AuthEnv>,
+  queue: Queue<DispatchJob>,
+  redis: Redis,
+) {
   app.openapi(listRoute, async (c) => {
     const { id } = c.req.valid('param');
     requireOwner(c.get('actor'), id);
@@ -73,6 +79,7 @@ export function registerDispatchRoutes(app: OpenAPIHono<AuthEnv>, queue: Queue<D
       await enqueueDispatch(queue, result.orderId);
       throw new ApiError(409, 'OFFER_EXPIRED', 'Offer acceptance deadline has passed');
     }
+    await syncOrderTracking(redis, result.orderId);
     return c.json(
       { offer_id: offerId, order_id: result.orderId, rider_id: id, status: 'ACCEPTED' as const },
       200,

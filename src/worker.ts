@@ -8,6 +8,7 @@ import {
   enqueueExpiry,
 } from './modules/dispatch/queue.ts';
 import type { DispatchJob } from './modules/dispatch/queue.ts';
+import { reconcileTracking } from './modules/tracking/service.ts';
 import {
   dispatchOrder,
   expireOffer,
@@ -56,6 +57,7 @@ async function sweep() {
     );
     const waiting = await waitingOrders();
     await Promise.all(waiting.map((order) => enqueueDispatch(queue, order.id)));
+    await reconcileTracking(redis);
   } catch {
     process.stderr.write('Dispatch recovery sweep failed\n');
   } finally {

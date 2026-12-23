@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
+import type { Redis } from 'ioredis';
 import { eq } from 'drizzle-orm';
 import { defineMiddleware } from 'hono/handler';
 import type { AuthEnv } from '../../api/auth.ts';
@@ -8,6 +9,7 @@ import { ApiError, errorDocumentation } from '../../api/errors.ts';
 import { db } from '../../db/index.ts';
 import { orders, paymentEvents } from '../../db/schema.ts';
 import { maxAmount } from '../orders/schemas.ts';
+import { syncOrderTracking } from '../tracking/service.ts';
 
 const signatureWindowSeconds = 300;
 const verifySignature = defineMiddleware(async (c, next) => {
@@ -116,8 +118,11 @@ async function processPayment(event: z.infer<typeof webhookSchema>) {
   });
 }
 
-export function registerPaymentRoutes(app: OpenAPIHono<AuthEnv>) {
-  app.openapi(webhookRoute, async (c) =>
-    c.json({ status: await processPayment(c.req.valid('json')) }, 200),
-  );
+export function registerPaymentRoutes(app: OpenAPIHono<AuthEnv>, redis: Redis) {
+  app.openapi(webhookRoute, async (c) => {
+    const event = c.req.valid('json');
+    const status = await processPayment(event);
+    await syncOrderTracking(redis, event.data.order_id);
+    return c.json({ status }, 200);
+  });
 }

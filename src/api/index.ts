@@ -12,6 +12,7 @@ import { registerOrderRoutes } from '../modules/orders/routes.ts';
 import { registerPaymentRoutes } from '../modules/payments/webhook.ts';
 import { registerDispatchRoutes } from '../modules/dispatch/routes.ts';
 import { registerLocationRoutes } from '../modules/tracking/routes.ts';
+import { registerTrackingStream } from '../modules/tracking/sse.ts';
 
 const redis = createRedisConnection({
   connectTimeout: 3000,
@@ -31,10 +32,11 @@ app.onError(handleError);
 app.notFound((c) => errorResponse(c, new ApiError(404, 'NOT_FOUND', 'Resource not found')));
 registerAuthRoutes(app);
 registerEvalRoutes(app, redis);
-registerOrderRoutes(app, dispatchQueue);
-registerPaymentRoutes(app);
-registerDispatchRoutes(app, dispatchQueue);
+registerOrderRoutes(app, dispatchQueue, redis);
+registerPaymentRoutes(app, redis);
+registerDispatchRoutes(app, dispatchQueue, redis);
 registerLocationRoutes(app, redis);
+registerTrackingStream(app, redis);
 const healthSchema = z.object({
   status: z.enum(['ok', 'unavailable']),
   postgres: z.enum(['up', 'down']),

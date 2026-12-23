@@ -1,6 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { Queue } from 'bullmq';
+import type { Redis } from 'ioredis';
 import { authenticate, requireRole } from '../../api/auth.ts';
 import type { AuthEnv } from '../../api/auth.ts';
 import { errorDocumentation } from '../../api/errors.ts';
@@ -13,6 +14,7 @@ import {
   statusChangeSchema,
 } from './schemas.ts';
 import { changeOrderStatus, createOrder, getOrder } from './service.ts';
+import { syncOrderTracking } from '../tracking/service.ts';
 
 const orderContent = { 'application/json': { schema: orderResponseSchema } };
 const commonErrors = {
@@ -63,7 +65,11 @@ const statusRoute = createRoute({
   responses: { 200: { description: 'Updated order', content: orderContent }, ...commonErrors },
 });
 
-export function registerOrderRoutes(app: OpenAPIHono<AuthEnv>, dispatchQueue: Queue<DispatchJob>) {
+export function registerOrderRoutes(
+  app: OpenAPIHono<AuthEnv>,
+  dispatchQueue: Queue<DispatchJob>,
+  redis: Redis,
+) {
   app.openapi(createRouteConfig, async (c) => {
     const order = await createOrder(
       c.get('actor').id,
@@ -81,6 +87,7 @@ export function registerOrderRoutes(app: OpenAPIHono<AuthEnv>, dispatchQueue: Qu
       c.req.valid('param').id,
       c.req.valid('json').status,
     );
+    await syncOrderTracking(redis, order.id);
     if (order.status === 'READY' && !order.rider_id) {
       await enqueueDispatch(dispatchQueue, order.id);
     }
