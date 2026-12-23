@@ -17,15 +17,15 @@ One deployable with clear modules is fine.
 
 ## Required contract
 
-| Method | Endpoint | Requirement |
-| --- | --- | --- |
-| POST | `/api/orders` | `Idempotency-Key` header required |
-| POST | `/api/orders/:id/status` | Update order status |
-| POST | `/api/riders/:id/location` | Ingest rider location |
-| POST | `/api/riders/:id/offers/:offerId/accept` | Accept a dispatch offer |
-| GET | `/api/orders/:id` | Order JSON includes `id`, `status` and `total` |
-| GET | `/api/orders/:id/track` | SSE or a WebSocket channel documented in the README |
-| GET | `/docs` | OpenAPI docs |
+| Method | Endpoint                                 | Requirement                                         |
+| ------ | ---------------------------------------- | --------------------------------------------------- |
+| POST   | `/api/orders`                            | `Idempotency-Key` header required                   |
+| POST   | `/api/orders/:id/status`                 | Update order status                                 |
+| POST   | `/api/riders/:id/location`               | Ingest rider location                               |
+| POST   | `/api/riders/:id/offers/:offerId/accept` | Accept a dispatch offer                             |
+| GET    | `/api/orders/:id`                        | Order JSON includes `id`, `status` and `total`      |
+| GET    | `/api/orders/:id/track`                  | SSE or a WebSocket channel documented in the README |
+| GET    | `/docs`                                  | OpenAPI docs                                        |
 
 ## Test hooks
 
@@ -83,22 +83,22 @@ Your GitHub repo must be public, created after the brief unlocks.
 
 ### Mandatory
 
-| ID | Area | Requirement |
-| --- | --- | --- |
-| M1 | Auth and roles | Customer, restaurant, rider, admin (JWT), input validation, one consistent error format. |
-| M2 | Order state machine | Only legal transitions (`PLACED` → `ACCEPTED` → `READY` → `PICKED_UP` → `DELIVERED`, with cancellation rules). Idempotent order creation. |
-| M3 | Rider locations | High-frequency pings stored efficiently (Redis GEO, PostGIS or similar). Riders silent for 60 seconds go offline. |
-| M4 | Dispatch | When an order is `READY`, offer it to the nearest available rider in a radius. Accept within 30 seconds or it moves to the next rider. Safe under parallel dispatch: never two riders for one order, never more than capacity for one rider. |
-| M5 | Live tracking | Customers subscribe to their order and get rider location and status in real time, with an ETA that updates. |
-| M6 | Payments | A mock provider sends a signed webhook. Verify the signature, process it idempotently, and only accept the order after payment succeeds. |
-| M7 | AI support | `POST /api/support/ask` answers "where is my order?" and "why is it late?" from real order data through tool calls, never inventing a status. Also classify delay reasons for ops. |
+| ID  | Area                | Requirement                                                                                                                                                                                                                                  |
+| --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1  | Auth and roles      | Customer, restaurant, rider, admin (JWT), input validation, one consistent error format.                                                                                                                                                     |
+| M2  | Order state machine | Only legal transitions (`PLACED` → `ACCEPTED` → `READY` → `PICKED_UP` → `DELIVERED`, with cancellation rules). Idempotent order creation.                                                                                                    |
+| M3  | Rider locations     | High-frequency pings stored efficiently (Redis GEO, PostGIS or similar). Riders silent for 60 seconds go offline.                                                                                                                            |
+| M4  | Dispatch            | When an order is `READY`, offer it to the nearest available rider in a radius. Accept within 30 seconds or it moves to the next rider. Safe under parallel dispatch: never two riders for one order, never more than capacity for one rider. |
+| M5  | Live tracking       | Customers subscribe to their order and get rider location and status in real time, with an ETA that updates.                                                                                                                                 |
+| M6  | Payments            | A mock provider sends a signed webhook. Verify the signature, process it idempotently, and only accept the order after payment succeeds.                                                                                                     |
+| M7  | AI support          | `POST /api/support/ask` answers "where is my order?" and "why is it late?" from real order data through tool calls, never inventing a status. Also classify delay reasons for ops.                                                           |
 
 ### Good to have
 
-| ID | Requirement |
-| --- | --- |
-| G1 | Integration tests for dispatch races. |
-| G2 | A simulator script that creates 200 orders and 100 moving riders. |
+| ID  | Requirement                                                       |
+| --- | ----------------------------------------------------------------- |
+| G1  | Integration tests for dispatch races.                             |
+| G2  | A simulator script that creates 200 orders and 100 moving riders. |
 
 ### Bonus
 
@@ -108,17 +108,17 @@ Your GitHub repo must be public, created after the brief unlocks.
 
 ## Evaluation checklist
 
-| Area | What we look for | Points |
-| --- | --- | ---: |
-| API design and auth | Roles, validation, errors, docs | 10 |
-| State machine and idempotency | Illegal transitions rejected, no duplicate orders | 15 |
-| Location store | Efficient writes, nearest-rider queries, offline detection | 10 |
-| Dispatch under concurrency | Our simulator: 100 riders, 300 orders in 2 minutes, zero double assignment | 20 |
-| Realtime tracking and ETA | Events arrive, ETA sensible | 15 |
-| Payment webhook | Forged and replayed webhooks rejected | 10 |
-| AI support | Grounded answers, no invented status | 10 |
-| Engineering | Tests, deployment, docs | 10 |
-| Bonus | Any bonus feature, working live | +30 |
+| Area                          | What we look for                                                           | Points |
+| ----------------------------- | -------------------------------------------------------------------------- | -----: |
+| API design and auth           | Roles, validation, errors, docs                                            |     10 |
+| State machine and idempotency | Illegal transitions rejected, no duplicate orders                          |     15 |
+| Location store                | Efficient writes, nearest-rider queries, offline detection                 |     10 |
+| Dispatch under concurrency    | Our simulator: 100 riders, 300 orders in 2 minutes, zero double assignment |     20 |
+| Realtime tracking and ETA     | Events arrive, ETA sensible                                                |     15 |
+| Payment webhook               | Forged and replayed webhooks rejected                                      |     10 |
+| AI support                    | Grounded answers, no invented status                                       |     10 |
+| Engineering                   | Tests, deployment, docs                                                    |     10 |
+| Bonus                         | Any bonus feature, working live                                            |    +30 |
 
 ## Walkthrough
 

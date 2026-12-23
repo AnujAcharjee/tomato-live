@@ -6,7 +6,9 @@
     "dev": "node --env-file-if-exists=.env src/api/index.ts",
     "worker": "node --env-file-if-exists=.env src/worker.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint .",
+    "lint": "oxlint . && pnpm run lint:md",
+    "lint:md": "markdownlint-cli2",
+    "lint:md:fix": "markdownlint-cli2 --fix && oxfmt \"**/*.md\"",
     "format": "oxfmt .",
     "format:check": "oxfmt --check ."
   },
@@ -24,6 +26,7 @@
     "@cloudflare/oxlint-config": "^0.3.0",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
+    "markdownlint-cli2": "^0.25.0",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.97.0",
     "tsrs": "^7.1.0-rc.3",
