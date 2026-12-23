@@ -79,6 +79,8 @@ When an order becomes `READY`, the API commits the status and enqueues a job in 
 
 Keep `pnpm worker` running for dispatch and expiry recovery.
 
+The dispatch score favors route-aligned batching (nearby pickup, aligned drop-off and bounded detour) for riders with spare capacity. Local demand-to-available-rider ratios are cached in Redis for ten seconds. During surges the initial search radius expands from 3 km to 12 km, with a 25 km maximum; older waiting jobs receive higher queue priority. Batched ETA follows a nearest-feasible stop sequence with pickup before each delivery.
+
 ## Live tracking
 
 Subscribe with the order owner's bearer token to `GET /api/orders/:id/track` and `Accept: text/event-stream`. The stream sends an initial `snapshot` followed by `tracking` events with `status`, `rider_id`, `location`, and `eta_seconds`. A missing or offline rider has a null location and ETA. ETA estimates distance at 25 km/h, including pickup when required. Reconnect to receive current state, and expect keep-alive comments every 15 seconds.

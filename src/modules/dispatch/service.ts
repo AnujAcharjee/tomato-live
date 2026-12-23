@@ -3,35 +3,15 @@ import type { Redis } from 'ioredis';
 import { ApiError } from '../../api/errors.ts';
 import { db } from '../../db/index.ts';
 import { orderOffers, orders, users } from '../../db/schema.ts';
-import { geoKey, heartbeatKey } from '../tracking/location-store.ts';
+import { heartbeatKey } from '../tracking/location-store.ts';
+import { rankedCandidates } from './scoring.ts';
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Offer = typeof orderOffers.$inferSelect;
-type Order = typeof orders.$inferSelect;
 
 async function databaseTime(tx: Transaction) {
   const result = await tx.execute<{ now: string }>(sql`select clock_timestamp() as now`);
   return new Date(result.rows[0].now);
-}
-
-async function onlineCandidates(redis: Redis, order: Order) {
-  const nearby = (
-    await redis.geosearch(
-      geoKey,
-      'FROMLONLAT',
-      order.pickupLng,
-      order.pickupLat,
-      'BYRADIUS',
-      25,
-      'km',
-      'ASC',
-    )
-  ).filter((id): id is string => typeof id === 'string');
-  if (!nearby.length) {
-    return [];
-  }
-  const heartbeats = await redis.mget(...nearby.map(heartbeatKey));
-  return nearby.filter((_id, index) => heartbeats[index] !== null);
 }
 
 export async function dispatchOrder(redis: Redis, orderId: string) {
@@ -44,7 +24,7 @@ export async function dispatchOrder(redis: Redis, orderId: string) {
     if (history.some((offer) => offer.status === 'PENDING' || offer.status === 'ACCEPTED')) {
       return null;
     }
-    const online = await onlineCandidates(redis, order);
+    const online = await rankedCandidates(tx, redis, order);
     if (!online.length) {
       return null;
     }
@@ -52,15 +32,16 @@ export async function dispatchOrder(redis: Redis, orderId: string) {
     const attempted = new Set(
       history.filter((offer) => offer.attempt === attempt).map((offer) => offer.riderId),
     );
-    const candidates = online.filter((id) => !attempted.has(id));
+    const candidates = online.filter((candidate) => !attempted.has(candidate.id));
     const latestResponse = Math.max(
       0,
       ...history.map((offer) => offer.respondedAt?.getTime() ?? 0),
     );
     if (Date.now() - latestResponse >= 10_000) {
-      candidates.push(...online.filter((id) => attempted.has(id)));
+      candidates.push(...online.filter((candidate) => attempted.has(candidate.id)));
     }
-    for (const riderId of candidates) {
+    for (const candidate of candidates) {
+      const riderId = candidate.id;
       const [rider] = await tx
         .select()
         .from(users)
@@ -68,7 +49,11 @@ export async function dispatchOrder(redis: Redis, orderId: string) {
           and(eq(users.id, riderId), eq(users.role, 'rider'), lt(users.activeLoad, users.capacity)),
         )
         .for('update', { skipLocked: true });
-      if (!rider || !(await redis.exists(heartbeatKey(riderId)))) {
+      if (
+        !rider ||
+        rider.activeLoad !== candidate.expectedLoad ||
+        !(await redis.exists(heartbeatKey(riderId)))
+      ) {
         continue;
       }
       const now = await databaseTime(tx);
@@ -211,7 +196,7 @@ export async function overdueOffers() {
 
 export async function waitingOrders() {
   return db
-    .select({ id: orders.id })
+    .select({ id: orders.id, readyAt: orders.readyAt })
     .from(orders)
     .where(
       and(

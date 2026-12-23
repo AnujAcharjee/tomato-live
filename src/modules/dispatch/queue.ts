@@ -32,13 +32,21 @@ export async function enqueueExpiry(
   }
 }
 
-export async function enqueueDispatch(queue: Queue<DispatchJob>, orderId: string) {
+export async function enqueueDispatch(
+  queue: Queue<DispatchJob>,
+  orderId: string,
+  readyAt?: Date | null,
+) {
   try {
     await queue.add(
       'dispatch',
       { orderId },
       {
         jobId: `dispatch-${orderId}`,
+        priority: Math.max(
+          1,
+          1000 - Math.floor((Date.now() - (readyAt?.getTime() ?? Date.now())) / 1000),
+        ),
         removeOnComplete: true,
         removeOnFail: true,
       },

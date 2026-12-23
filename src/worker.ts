@@ -56,7 +56,7 @@ async function sweep() {
       overdue.map((offer) => enqueueExpiry(queue, offer.orderId, offer.id, offer.expiresAt)),
     );
     const waiting = await waitingOrders();
-    await Promise.all(waiting.map((order) => enqueueDispatch(queue, order.id)));
+    await Promise.all(waiting.map((order) => enqueueDispatch(queue, order.id, order.readyAt)));
     await reconcileTracking(redis);
   } catch {
     process.stderr.write('Dispatch recovery sweep failed\n');

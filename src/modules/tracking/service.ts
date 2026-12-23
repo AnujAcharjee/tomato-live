@@ -7,8 +7,9 @@ import { serializeOrder } from '../orders/service.ts';
 import type { OrderResponse } from '../orders/schemas.ts';
 import { orderResponseSchema } from '../orders/schemas.ts';
 import { geoKey, heartbeatKey } from './location-store.ts';
+import { planRoute } from './route-plan.ts';
+import type { Coordinates } from './route-plan.ts';
 
-export type Coordinates = { lat: number; lng: number };
 const metadataSchema = z.object({ order: orderResponseSchema, active: z.boolean() });
 export const trackingSnapshotSchema = z.object({
   order_id: z.uuid(),
@@ -32,16 +33,6 @@ const statusRank = {
 export const trackingChannel = (id: string) => `order:track:${id}`;
 const trackingKey = (id: string) => `order:tracking:${id}`;
 const riderOrdersKey = (id: string) => `rider:orders:${id}`;
-
-export function distanceKm(from: Coordinates, to: Coordinates) {
-  const radians = Math.PI / 180;
-  const latitude = (to.lat - from.lat) * radians;
-  const longitude = (to.lng - from.lng) * radians;
-  const value =
-    Math.sin(latitude / 2) ** 2 +
-    Math.cos(from.lat * radians) * Math.cos(to.lat * radians) * Math.sin(longitude / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, value)));
-}
 
 function active(order: OrderResponse) {
   return order.rider_id !== null && (order.status === 'READY' || order.status === 'PICKED_UP');
@@ -73,11 +64,26 @@ export async function trackingSnapshot(
       : null;
   let etaSeconds: null | number = null;
   if (location) {
-    const remaining =
-      order.status === 'PICKED_UP'
-        ? distanceKm(location, order.dropoff)
-        : distanceKm(location, order.pickup) + distanceKm(order.pickup, order.dropoff);
-    etaSeconds = Math.ceil((remaining / 25) * 3600);
+    const routeOrders = [order];
+    if (order.rider_id) {
+      const others = (await redis.smembers(riderOrdersKey(order.rider_id))).filter(
+        (id) => id !== order.id,
+      );
+      if (others.length) {
+        const entries = await redis.mget(...others.map(trackingKey));
+        for (const entry of entries) {
+          if (entry) {
+            const metadata = metadataSchema.parse(JSON.parse(entry));
+            if (metadata.active && metadata.order.rider_id === order.rider_id) {
+              routeOrders.push(metadata.order);
+            }
+          }
+        }
+      }
+    }
+    const plan = planRoute(location, routeOrders);
+    const dropoff = plan.stops.find((stop) => stop.orderId === order.id && stop.type === 'dropoff');
+    etaSeconds = dropoff ? Math.ceil((dropoff.distanceKm / 25) * 3600) : null;
   }
   if (order.status === 'DELIVERED') {
     etaSeconds = 0;
