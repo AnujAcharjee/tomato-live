@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" role="img" aria-labelledby="title desc">
+  <title id="title">Tomato Live system diagram</title>
+  <desc id="desc">Clients access the API through Caddy. The API and dispatch worker use PostgreSQL and Redis. The API asks Gemini to select a support tool.</desc>
+  <rect width="960" height="460" fill="#000"/>
+  <g fill="#fff" font-family="system-ui, sans-serif" text-anchor="middle">
+    <rect x="32" y="196" width="142" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="103" y="225" font-size="20" font-weight="600">Clients</text>
+    <text x="103" y="248" font-size="14">HTTP and SSE</text>
+    <rect x="222" y="196" width="120" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="282" y="225" font-size="20" font-weight="600">Caddy</text>
+    <text x="282" y="248" font-size="14">Reverse proxy</text>
+    <rect x="391" y="196" width="156" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="469" y="225" font-size="20" font-weight="600">Hono API</text>
+    <text x="469" y="248" font-size="14">Orders and tracking</text>
+    <rect x="732" y="196" width="194" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="829" y="225" font-size="20" font-weight="600">Dispatch worker</text>
+    <text x="829" y="248" font-size="14">Offers and recovery</text>
+    <rect x="559" y="36" width="178" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="648" y="65" font-size="20" font-weight="600">PostgreSQL</text>
+    <text x="648" y="88" font-size="14">Orders and capacity</text>
+    <rect x="559" y="350" width="178" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="648" y="379" font-size="20" font-weight="600">Redis</text>
+    <text x="648" y="402" font-size="14">BullMQ and Pub/Sub</text>
+    <rect x="223" y="36" width="154" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="300" y="65" font-size="20" font-weight="600">Gemini</text>
+    <text x="300" y="88" font-size="14">Tool selection</text>
+    <path d="M 175 231 H 221" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 221 231 l -10 -5 l 0 10 Z M 175 231 l 10 5 l 0 -10 Z"/>
+    <path d="M 343 231 H 390" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 390 231 l -10 -5 l 0 10 Z M 343 231 l 10 5 l 0 -10 Z"/>
+    <path d="M 469 195 V 71 H 558" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 558 71 l -10 -5 l 0 10 Z"/>
+    <path d="M 829 195 V 71 H 738" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 738 71 l 10 5 l 0 -10 Z"/>
+    <path d="M 469 267 V 385 H 558" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 558 385 l -10 -5 l 0 10 Z M 469 267 l -5 10 l 10 0 Z"/>
+    <path d="M 829 267 V 385 H 738" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 738 385 l 10 5 l 0 -10 Z M 829 267 l -5 10 l 10 0 Z"/>
+    <path d="M 423 195 V 140 H 300 V 107" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 300 107 l 5 10 l -10 0 Z"/>
+    <text x="527" y="339" font-size="14">Enqueue jobs</text>
+    <text x="461" y="447" font-size="14">Receive tracking updates</text>
+    <text x="776" y="339" font-size="14">Consume jobs</text>
+    <text x="835" y="447" font-size="14">Publish tracking updates</text>
+  </g>
+</svg>

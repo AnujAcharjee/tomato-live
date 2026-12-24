@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" role="img" aria-labelledby="title desc">
+  <title id="title">Tomato Live data model</title>
+  <desc id="desc">Users are linked to orders, offers, and idempotency records. Orders are linked to offers and payment events.</desc>
+  <rect width="960" height="380" fill="#000"/>
+  <g fill="#fff" font-family="system-ui, sans-serif" text-anchor="middle">
+    <rect x="130" y="55" width="240" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="250" y="84" font-size="20" font-weight="600">users</text>
+    <text x="250" y="107" font-size="14">Customers, restaurants, riders</text>
+    <rect x="590" y="55" width="240" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="710" y="84" font-size="20" font-weight="600">orders</text>
+    <text x="710" y="107" font-size="14">Order and payment state</text>
+    <rect x="35" y="265" width="240" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="155" y="294" font-size="20" font-weight="600">idempotency_keys</text>
+    <text x="155" y="317" font-size="14">Saved create-order responses</text>
+    <rect x="360" y="265" width="240" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="480" y="294" font-size="20" font-weight="600">order_offers</text>
+    <text x="480" y="317" font-size="14">Rider offers and deadlines</text>
+    <rect x="685" y="265" width="240" height="70" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="805" y="294" font-size="20" font-weight="600">payment_events</text>
+    <text x="805" y="317" font-size="14">Processed webhook events</text>
+    <path d="M 371 90 H 589" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 589 90 l -10 -5 l 0 10 Z"/>
+    <text x="480" y="52" font-size="14">Per order</text>
+    <text x="480" y="73" font-size="14">1 customer, 1 restaurant</text>
+    <text x="480" y="113" font-size="14">0 or 1 assigned rider</text>
+    <path d="M 155 126 V 264" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 155 264 l 5 -10 l -10 0 Z"/>
+    <path d="M 320 126 V 183 H 420 V 264" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 420 264 l 5 -10 l -10 0 Z"/>
+    <text x="381" y="165" font-size="14">Rider</text>
+    <path d="M 640 126 V 183 H 540 V 264" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 540 264 l 5 -10 l -10 0 Z"/>
+    <text x="598" y="165" font-size="14">Order</text>
+    <path d="M 805 126 V 264" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <path d="M 805 264 l 5 -10 l -10 0 Z"/>
+    <text x="205" y="230" font-size="14">Owns</text>
+    <text x="858" y="230" font-size="14">Records</text>
+  </g>
+</svg>
